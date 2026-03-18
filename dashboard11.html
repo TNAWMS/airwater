@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TN Environmental Monitoring — Live Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #0a1628;
+    --navy2: #0f1f3d;
+    --blue: #1a3a6e;
+    --accent: #00c6ff;
+    --accent2: #0072ff;
+    --gold: #f0b429;
+    --green: #00e676;
+    --yellow: #ffea00;
+    --red: #ff1744;
+    --glass: rgba(255,255,255,0.04);
+    --border: rgba(0,198,255,0.18);
+    --text: #e8f4ff;
+    --muted: #7a9bbf;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--navy);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,198,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,198,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+  }
+
+  /* ── LOGIN SCREEN ── */
+  #loginScreen {
+    position:fixed; inset:0; z-index:100;
+    display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(ellipse at 50% 40%, #0d2147 0%, #060e1f 70%);
+  }
+
+  .login-box {
+    background: rgba(10,22,40,0.95);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 48px 44px;
+    width: 420px;
+    max-width: 95vw;
+    box-shadow: 0 0 80px rgba(0,114,255,0.15), 0 0 0 1px rgba(0,198,255,0.08);
+    position:relative; overflow:hidden;
+  }
+
+  .login-box::before {
+    content:'';
+    position:absolute; top:-2px; left:10%; right:10%; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .login-emblem {
+    text-align:center; margin-bottom:24px;
+  }
+
+  .login-emblem img { width:72px; filter: drop-shadow(0 0 12px rgba(0,198,255,0.4)); }
+
+  .login-title {
+    text-align:center;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px; font-weight:700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-bottom:4px;
+  }
+
+  .login-sub {
+    text-align:center;
+    font-size:12px; color:var(--muted);
+    letter-spacing:2px; text-transform:uppercase;
+    margin-bottom:32px;
+  }
+
+  .login-field {
+    margin-bottom:16px;
+  }
+
+  .login-field label {
+    display:block; font-size:11px;
+    color:var(--muted); letter-spacing:1.5px;
+    text-transform:uppercase; margin-bottom:8px;
+  }
+
+  .login-field input {
+    width:100%; padding:13px 16px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(0,198,255,0.2);
+    border-radius:8px;
+    color:var(--text); font-family:'Exo 2',sans-serif; font-size:14px;
+    outline:none; transition:border 0.2s, box-shadow 0.2s;
+  }
+
+  .login-field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,198,255,0.1);
+  }
+
+  .login-btn {
+    width:100%; padding:14px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border:none; border-radius:8px;
+    color:#fff; font-family:'Rajdhani',sans-serif;
+    font-size:16px; font-weight:700; letter-spacing:2px;
+    cursor:pointer; margin-top:8px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+
+  .login-btn:hover { opacity:0.9; transform:translateY(-1px); }
+  .login-btn:active { transform:translateY(0); }
+
+  .login-err {
+    color: var(--red); font-size:12px;
+    text-align:center; margin-top:12px; min-height:16px;
+  }
+
+  .login-note {
+    margin-top:20px; padding-top:16px;
+    border-top:1px solid rgba(255,255,255,0.06);
+    font-size:10px; color:var(--muted);
+    text-align:center; line-height:1.6;
+  }
+
+  /* ── MAIN DASHBOARD ── */
+  #dashboard { display:none; position:relative; z-index:1; }
+
+  /* TOP NAV */
+  .topnav {
+    background: rgba(10,22,40,0.95);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display:flex; align-items:center; justify-content:space-between;
+    height:64px; position:sticky; top:0; z-index:50;
+    backdrop-filter: blur(12px);
+  }
+
+  .nav-left { display:flex; align-items:center; gap:14px; }
+  .nav-left img { width:40px; filter:drop-shadow(0 0 8px rgba(0,198,255,0.5)); }
+
+  .nav-title {
+    font-family:'Rajdhani',sans-serif;
+    font-size:18px; font-weight:700; color:var(--accent);
+    letter-spacing:1px; line-height:1.1;
+  }
+
+  .nav-title span { display:block; font-size:11px; color:var(--muted); font-weight:400; letter-spacing:2px; }
+
+  .nav-right { display:flex; align-items:center; gap:20px; }
+
+  .live-badge {
+    display:flex; align-items:center; gap:6px;
+    background: rgba(0,230,118,0.1);
+    border:1px solid rgba(0,230,118,0.3);
+    border-radius:20px; padding:5px 12px;
+    font-size:11px; font-weight:600; color:var(--green);
+    letter-spacing:1px;
+  }
+
+  .live-dot {
+    width:7px; height:7px; border-radius:50%;
+    background:var(--green);
+    animation: pulse-dot 1.5s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%,100%{ opacity:1; transform:scale(1); }
+    50%{ opacity:0.5; transform:scale(0.7); }
+  }
+
+  .nav-time {
+    font-family:'Share Tech Mono',monospace;
+    font-size:12px; color:var(--muted);
+  }
+
+  .logout-btn {
+    background:transparent; border:1px solid rgba(255,23,68,0.4);
+    color:var(--red); border-radius:6px;
+    padding:6px 14px; font-size:12px; cursor:pointer;
+    font-family:'Exo 2',sans-serif; letter-spacing:1px;
+    transition:background 0.2s;
+  }
+
+  .logout-btn:hover { background:rgba(255,23,68,0.1); }
+
+  /* STATUS TICKER */
+  .ticker {
+    background: rgba(0,198,255,0.06);
+    border-bottom:1px solid var(--border);
+    padding:9px 0; overflow:hidden;
+    white-space:nowrap;
+  }
+
+  .ticker-inner {
+    display:inline-block;
+    animation: tickerScroll 30s linear infinite;
+    font-family:'Share Tech Mono',monospace;
+    font-size:12px; color:var(--accent);
+    letter-spacing:0.5px;
+  }
+
+  @keyframes tickerScroll {
+    0%{ transform:translateX(100vw); }
+    100%{ transform:translateX(-100%); }
+  }
+
+  /* MAIN CONTENT */
+  .main { padding:28px; max-width:1400px; margin:0 auto; }
+
+  /* SENSOR CARDS */
+  .cards-grid {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px; margin-bottom:24px;
+  }
+
+  @media(max-width:900px){ .cards-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media(max-width:500px){ .cards-grid{ grid-template-columns:1fr; } }
+
+  .sensor-card {
+    background: var(--glass);
+    border:1px solid var(--border);
+    border-radius:14px; padding:22px 20px;
+    position:relative; overflow:hidden;
+    transition:border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .sensor-card::before {
+    content:''; position:absolute;
+    top:0; left:0; right:0; height:3px;
+    background: var(--card-color, var(--accent));
+    border-radius:14px 14px 0 0;
+  }
+
+  .sensor-card.safe   { --card-color: var(--green);  border-color: rgba(0,230,118,0.3); }
+  .sensor-card.warn   { --card-color: var(--yellow); border-color: rgba(255,234,0,0.3); }
+  .sensor-card.unsafe { --card-color: var(--red);    border-color: rgba(255,23,68,0.3); }
+
+  .card-label {
+    font-size:10px; letter-spacing:2px;
+    text-transform:uppercase; color:var(--muted);
+    margin-bottom:8px;
+  }
+
+  .card-icon {
+    font-size:22px; margin-bottom:8px;
+    filter: drop-shadow(0 0 6px var(--card-color, var(--accent)));
+  }
+
+  .card-value {
+    font-family:'Share Tech Mono',monospace;
+    font-size:36px; font-weight:700;
+    color:#fff; line-height:1;
+    margin-bottom:6px;
+  }
+
+  .card-unit { font-size:13px; color:var(--muted); margin-left:2px; }
+
+  .card-status {
+    display:inline-block;
+    padding:3px 10px; border-radius:20px;
+    font-size:10px; font-weight:700; letter-spacing:2px;
+    background: rgba(0,230,118,0.12); color:var(--green);
+    border:1px solid rgba(0,230,118,0.25);
+    margin-top:8px;
+  }
+
+  .sensor-card.warn .card-status {
+    background:rgba(255,234,0,0.12); color:var(--yellow);
+    border-color:rgba(255,234,0,0.25);
+  }
+
+  .sensor-card.unsafe .card-status {
+    background:rgba(255,23,68,0.12); color:var(--red);
+    border-color:rgba(255,23,68,0.25);
+  }
+
+  /* SAFETY SCORE */
+  .score-row {
+    display:grid; grid-template-columns:1fr 2fr;
+    gap:16px; margin-bottom:24px;
+  }
+
+  @media(max-width:700px){ .score-row{ grid-template-columns:1fr; } }
+
+  .score-card {
+    background:var(--glass);
+    border:1px solid var(--border);
+    border-radius:14px; padding:24px;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    text-align:center;
+  }
+
+  .score-label {
+    font-size:10px; letter-spacing:2px;
+    text-transform:uppercase; color:var(--muted); margin-bottom:16px;
+  }
+
+  .score-circle {
+    width:120px; height:120px;
+    border-radius:50%;
+    border:6px solid var(--green);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    position:relative; margin-bottom:16px;
+    box-shadow: 0 0 30px rgba(0,230,118,0.2);
+  }
+
+  .score-circle.warn { border-color:var(--yellow); box-shadow:0 0 30px rgba(255,234,0,0.2); }
+  .score-circle.poor { border-color:var(--red); box-shadow:0 0 30px rgba(255,23,68,0.2); }
+
+  .score-num {
+    font-family:'Share Tech Mono',monospace;
+    font-size:38px; color:#fff; line-height:1;
+  }
+
+  .score-100 { font-size:12px; color:var(--muted); }
+
+  .score-grade {
+    font-family:'Rajdhani',sans-serif;
+    font-size:18px; font-weight:700; letter-spacing:3px;
+    color:var(--green);
+  }
+
+  .score-grade.warn { color:var(--yellow); }
+  .score-grade.poor { color:var(--red); }
+
+  /* INFO CARD */
+  .info-card {
+    background:var(--glass);
+    border:1px solid var(--border);
+    border-radius:14px; padding:24px;
+  }
+
+  .info-title {
+    font-family:'Rajdhani',sans-serif;
+    font-size:14px; font-weight:700;
+    color:var(--accent); letter-spacing:2px;
+    text-transform:uppercase; margin-bottom:16px;
+    padding-bottom:12px; border-bottom:1px solid var(--border);
+  }
+
+  .info-row {
+    display:flex; justify-content:space-between;
+    align-items:center; padding:9px 0;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+    font-size:13px;
+  }
+
+  .info-row:last-child { border-bottom:none; }
+  .info-key { color:var(--muted); letter-spacing:0.5px; }
+  .info-val {
+    font-family:'Share Tech Mono',monospace;
+    color:#fff; font-size:12px;
+  }
+
+  .badge-online {
+    background:rgba(0,230,118,0.12);
+    color:var(--green); border:1px solid rgba(0,230,118,0.3);
+    border-radius:4px; padding:2px 8px; font-size:10px;
+    font-weight:700; letter-spacing:1px;
+  }
+
+  /* CHARTS */
+  .charts-grid {
+    display:grid; grid-template-columns:repeat(2,1fr);
+    gap:16px; margin-bottom:24px;
+  }
+
+  @media(max-width:700px){ .charts-grid{ grid-template-columns:1fr; } }
+
+  .chart-card {
+    background:var(--glass);
+    border:1px solid var(--border);
+    border-radius:14px; padding:20px;
+  }
+
+  .chart-title {
+    font-family:'Rajdhani',sans-serif;
+    font-size:13px; font-weight:700;
+    color:var(--accent); letter-spacing:2px;
+    text-transform:uppercase; margin-bottom:14px;
+  }
+
+  .chart-wrap { position:relative; height:180px; }
+
+  /* ALERT BAR */
+  .alert-bar {
+    border-radius:10px; padding:12px 18px;
+    margin-bottom:12px;
+    display:flex; align-items:center; gap:12px;
+    font-size:13px;
+    border-left:3px solid;
+    display:none;
+  }
+
+  .alert-bar.show { display:flex; }
+  .alert-bar.danger { background:rgba(255,23,68,0.08); border-color:var(--red); color:#ff6b8a; }
+  .alert-bar.warning { background:rgba(255,234,0,0.08); border-color:var(--yellow); color:#ffe066; }
+
+  /* REFRESH TIMER */
+  .refresh-row {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:20px;
+  }
+
+  .section-title {
+    font-family:'Rajdhani',sans-serif;
+    font-size:16px; font-weight:700;
+    color:var(--text); letter-spacing:2px;
+    text-transform:uppercase;
+  }
+
+  .refresh-info {
+    font-family:'Share Tech Mono',monospace;
+    font-size:11px; color:var(--muted);
+    display:flex; align-items:center; gap:8px;
+  }
+
+  .refresh-bar-wrap {
+    width:120px; height:3px;
+    background:rgba(255,255,255,0.08);
+    border-radius:3px; overflow:hidden;
+  }
+
+  .refresh-bar {
+    height:100%; background:var(--accent);
+    border-radius:3px;
+    transition: width 1s linear;
+  }
+
+  /* LOADING */
+  .loading-overlay {
+    position:absolute; inset:0;
+    background:rgba(10,22,40,0.8);
+    display:flex; align-items:center; justify-content:center;
+    border-radius:14px; z-index:5;
+    font-family:'Share Tech Mono',monospace;
+    font-size:12px; color:var(--accent);
+    letter-spacing:2px;
+    backdrop-filter:blur(4px);
+  }
+
+  .spinner {
+    width:16px; height:16px;
+    border:2px solid rgba(0,198,255,0.2);
+    border-top-color:var(--accent);
+    border-radius:50%;
+    animation:spin 0.7s linear infinite;
+    margin-right:10px;
+  }
+
+  @keyframes spin { to{ transform:rotate(360deg); } }
+
+  /* FOOTER */
+  .dash-footer {
+    text-align:center; padding:24px;
+    font-size:11px; color:var(--muted);
+    border-top:1px solid var(--border);
+    letter-spacing:1px;
+  }
+
+  /* PULSE ANIMATION FOR UNSAFE */
+  @keyframes pulse-red {
+    0%,100%{ box-shadow:0 0 0 0 rgba(255,23,68,0.3); }
+    50%{ box-shadow:0 0 0 8px rgba(255,23,68,0); }
+  }
+
+  .sensor-card.unsafe { animation:pulse-red 2s infinite; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════ LOGIN SCREEN ════════════════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-emblem">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Emblem_of_Tamil_Nadu.svg/240px-Emblem_of_Tamil_Nadu.svg.png" alt="TN Emblem" onerror="this.style.display='none'"/>
+    </div>
+    <div class="login-title">GOVERNMENT OF TAMIL NADU</div>
+    <div class="login-sub">Environmental Monitoring Portal</div>
+
+    <div class="login-field">
+      <label>Officer ID / Username</label>
+      <input type="text" id="loginUser" placeholder="Enter Officer ID" autocomplete="off"/>
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Enter Password"/>
+    </div>
+
+    <button class="login-btn" onclick="doLogin()">LOGIN TO PORTAL →</button>
+    <div class="login-err" id="loginErr"></div>
+
+    <div class="login-note">
+      ⚠ Restricted Government System — Tamil Nadu Dept. of Environment<br/>
+      Unauthorised access is punishable under IT Act 2000.<br/>
+      All sessions are monitored and recorded.<br/><br/>
+      <strong style="color:var(--accent)">Demo Login:</strong> admin / tnenv2024
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ DASHBOARD ════════════════ -->
+<div id="dashboard">
+
+  <!-- TOP NAV -->
+  <nav class="topnav">
+    <div class="nav-left">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Emblem_of_Tamil_Nadu.svg/240px-Emblem_of_Tamil_Nadu.svg.png" alt="TN" onerror="this.style.display='none'"/>
+      <div class="nav-title">
+        TN Environmental Monitor
+        <span>Department of Environment — Live Dashboard</span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+      <div class="nav-time" id="navClock">--:--:--</div>
+      <button class="logout-btn" onclick="doLogout()">LOGOUT</button>
+    </div>
+  </nav>
+
+  <!-- TICKER -->
+  <div class="ticker">
+    <span class="ticker-inner" id="tickerText">
+      Loading sensor data...
+    </span>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ALERTS -->
+    <div id="alertDanger" class="alert-bar danger">
+      <span>🚨</span>
+      <span id="alertDangerText">CRITICAL: Multiple sensors in unsafe range! Immediate action required.</span>
+    </div>
+    <div id="alertWarn" class="alert-bar warning">
+      <span>⚠️</span>
+      <span id="alertWarnText">WARNING: One or more sensors approaching unsafe levels. Monitor closely.</span>
+    </div>
+
+    <!-- SENSOR CARDS -->
+    <div class="refresh-row">
+      <div class="section-title">📡 Live Sensor Readings</div>
+      <div class="refresh-info">
+        <span>Next refresh in <span id="countdown">20</span>s</span>
+        <div class="refresh-bar-wrap">
+          <div class="refresh-bar" id="refreshBar" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="sensor-card" id="card-ph">
+        <div class="card-label">💧 Water pH Level</div>
+        <div class="card-value" id="val-ph">--<span class="card-unit">pH</span></div>
+        <div class="card-status" id="stat-ph">LOADING...</div>
+      </div>
+      <div class="sensor-card" id="card-turb">
+        <div class="card-label">🌊 Turbidity</div>
+        <div class="card-value" id="val-turb">--<span class="card-unit">%</span></div>
+        <div class="card-status" id="stat-turb">LOADING...</div>
+      </div>
+      <div class="sensor-card" id="card-smoke">
+        <div class="card-label">💨 Smoke (MQ135)</div>
+        <div class="card-value" id="val-smoke">--<span class="card-unit">ppm</span></div>
+        <div class="card-status" id="stat-smoke">LOADING...</div>
+      </div>
+      <div class="sensor-card" id="card-gas">
+        <div class="card-label">🔥 Butane (MQ2)</div>
+        <div class="card-value" id="val-gas">--<span class="card-unit">ppm</span></div>
+        <div class="card-status" id="stat-gas">LOADING...</div>
+      </div>
+    </div>
+
+    <!-- SCORE + INFO ROW -->
+    <div class="score-row">
+      <div class="score-card">
+        <div class="score-label">Overall Safety Score</div>
+        <div class="score-circle" id="scoreCircle">
+          <div class="score-num" id="scoreNum">--</div>
+          <div class="score-100">/100</div>
+        </div>
+        <div class="score-grade" id="scoreGrade">LOADING</div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-title">📋 System Information</div>
+        <div class="info-row"><span class="info-key">Station</span><span class="info-val">Salem — ESP32 Unit 01</span></div>
+        <div class="info-row"><span class="info-key">Channel ID</span><span class="info-val">3300826</span></div>
+        <div class="info-row"><span class="info-key">Platform</span><span class="info-val">ThingSpeak Cloud</span></div>
+        <div class="info-row"><span class="info-key">Microcontroller</span><span class="info-val">ESP32 (WiFi)</span></div>
+        <div class="info-row"><span class="info-key">Update Interval</span><span class="info-val">20 Seconds</span></div>
+        <div class="info-row"><span class="info-key">Sensors</span><span class="info-val">pH, Turbidity, MQ135, MQ2</span></div>
+        <div class="info-row"><span class="info-key">WiFi Status</span><span class="badge-online">ONLINE</span></div>
+        <div class="info-row"><span class="info-key">Last Updated</span><span class="info-val" id="lastUpdate">--</span></div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="refresh-row">
+      <div class="section-title">📊 Real-Time Graphs</div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">💧 pH Value History</div>
+        <div class="chart-wrap">
+          <canvas id="chartPh"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🌊 Turbidity History (%)</div>
+        <div class="chart-wrap">
+          <canvas id="chartTurb"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">💨 Smoke (ppm) History</div>
+        <div class="chart-wrap">
+          <canvas id="chartSmoke"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🔥 Butane (ppm) History</div>
+        <div class="chart-wrap">
+          <canvas id="chartGas"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <div class="dash-footer">
+    © 2025 Government of Tamil Nadu &nbsp;|&nbsp; Department of Environment &nbsp;|&nbsp;
+    Environmental Monitoring Division &nbsp;|&nbsp; ISO 27001 Certified
+  </div>
+</div><!-- /dashboard -->
+
+<script>
+// ═══════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════
+const CHANNEL_ID  = '3300826';
+const READ_API    = 'OQ31SLYFBV40E1NN';
+const REFRESH_SEC = 20;
+
+const CREDS = { admin:'tnenv2024', officer1:'env@2024', inspector:'tn1234' };
+
+// ═══════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  if (CREDS[u] && CREDS[u] === p) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').style.display   = 'block';
+    initDashboard();
+  } else {
+    document.getElementById('loginErr').textContent = '✕ Invalid credentials. Please try again.';
+    setTimeout(()=>{ document.getElementById('loginErr').textContent=''; }, 3000);
+  }
+}
+
+document.getElementById('loginPass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+function doLogout() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('dashboard').style.display   = 'none';
+  clearInterval(refreshTimer);
+  clearInterval(clockTimer);
+  clearInterval(countdownTimer);
+}
+
+// ═══════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════
+let clockTimer;
+function startClock() {
+  function tick() {
+    const now = new Date();
+    document.getElementById('navClock').textContent =
+      now.toLocaleTimeString('en-IN', { hour12:false, timeZone:'Asia/Kolkata' }) + ' IST';
+  }
+  tick();
+  clockTimer = setInterval(tick, 1000);
+}
+
+// ═══════════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════════
+const chartDefs = [
+  { id:'chartPh',    color:'#00c6ff', label:'pH',        min:0, max:14 },
+  { id:'chartTurb',  color:'#00e676', label:'Turb %',    min:0, max:100 },
+  { id:'chartSmoke', color:'#ffea00', label:'Smoke ppm', min:0, max:500 },
+  { id:'chartGas',   color:'#ff6b35', label:'Gas ppm',   min:0, max:500 },
+];
+
+const charts = {};
+
+function makeChart(def) {
+  const ctx = document.getElementById(def.id).getContext('2d');
+  charts[def.id] = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels:[],
+      datasets:[{
+        label: def.label,
+        data:[],
+        borderColor: def.color,
+        backgroundColor: def.color + '18',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: def.color,
+        tension: 0.4,
+        fill: true,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{ duration:600 },
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{
+          ticks:{ color:'#7a9bbf', font:{ family:'Share Tech Mono', size:9 }, maxTicksLimit:6 },
+          grid:{ color:'rgba(255,255,255,0.04)' },
+          border:{ color:'rgba(0,198,255,0.15)' }
+        },
+        y:{
+          min: def.min, max: def.max,
+          ticks:{ color:'#7a9bbf', font:{ family:'Share Tech Mono', size:9 } },
+          grid:{ color:'rgba(255,255,255,0.04)' },
+          border:{ color:'rgba(0,198,255,0.15)' }
+        }
+      }
+    }
+  });
+}
+
+function pushChart(chartId, label, value) {
+  const ch = charts[chartId];
+  if (!ch) return;
+  ch.data.labels.push(label);
+  ch.data.datasets[0].data.push(value);
+  if (ch.data.labels.length > 20) {
+    ch.data.labels.shift();
+    ch.data.datasets[0].data.shift();
+  }
+  ch.update();
+}
+
+// ═══════════════════════════════════════════════
+//  STATUS LOGIC
+// ═══════════════════════════════════════════════
+function phStatus(v) {
+  if (v >= 6.5 && v <= 8.5) return 'SAFE';
+  return 'UNSAFE';
+}
+
+function turbStatus(v) {
+  if (v >= 70) return 'SAFE';
+  if (v >= 40) return 'WARNING';
+  return 'UNSAFE';
+}
+
+function smokeStatus(v) {
+  if (v <= 70)  return 'SAFE';
+  if (v <= 150) return 'WARNING';
+  return 'UNSAFE';
+}
+
+function gasStatus(v) {
+  if (v <= 200) return 'SAFE';
+  if (v <= 400) return 'WARNING';
+  return 'UNSAFE';
+}
+
+function calcScore(ph, turb, smoke, gas) {
+  let s = 100;
+  if (phStatus(ph)    === 'UNSAFE')  s -= 25;
+  if (turbStatus(turb)=== 'WARNING') s -= 10;
+  if (turbStatus(turb)=== 'UNSAFE')  s -= 25;
+  if (smokeStatus(smoke)==='WARNING')s -= 10;
+  if (smokeStatus(smoke)==='UNSAFE') s -= 25;
+  if (gasStatus(gas)  === 'WARNING') s -= 10;
+  if (gasStatus(gas)  === 'UNSAFE')  s -= 25;
+  return Math.max(0, s);
+}
+
+function applyCard(cardId, valId, statId, raw, unit, statusFn) {
+  const card = document.getElementById(cardId);
+  const valEl = document.getElementById(valId);
+  const statEl= document.getElementById(statId);
+  const st    = statusFn(raw);
+
+  valEl.innerHTML = raw + '<span class="card-unit">' + unit + '</span>';
+  statEl.textContent = st;
+
+  card.className = 'sensor-card ' + (st === 'SAFE' ? 'safe' : st === 'WARNING' ? 'warn' : 'unsafe');
+}
+
+function applyScore(score) {
+  const circle = document.getElementById('scoreCircle');
+  const numEl  = document.getElementById('scoreNum');
+  const grade  = document.getElementById('scoreGrade');
+
+  numEl.textContent = score;
+
+  if (score >= 80) {
+    circle.className = 'score-circle';
+    grade.className  = 'score-grade';
+    grade.textContent= 'GOOD';
+  } else if (score >= 50) {
+    circle.className = 'score-circle warn';
+    grade.className  = 'score-grade warn';
+    grade.textContent= 'FAIR';
+  } else {
+    circle.className = 'score-circle poor';
+    grade.className  = 'score-grade poor';
+    grade.textContent= 'POOR';
+  }
+}
+
+function updateAlerts(ph, turb, smoke, gas) {
+  const statuses = [phStatus(ph), turbStatus(turb), smokeStatus(smoke), gasStatus(gas)];
+  const hasUnsafe  = statuses.some(s => s === 'UNSAFE');
+  const hasWarning = statuses.some(s => s === 'WARNING');
+  const dangerBar  = document.getElementById('alertDanger');
+  const warnBar    = document.getElementById('alertWarn');
+
+  if (hasUnsafe) {
+    dangerBar.classList.add('show');
+    let msg = '🚨 CRITICAL ALERT — ';
+    if (phStatus(ph)==='UNSAFE')      msg += 'pH UNSAFE! ';
+    if (turbStatus(turb)==='UNSAFE')  msg += 'Turbidity UNSAFE! ';
+    if (smokeStatus(smoke)==='UNSAFE')msg += 'Smoke UNSAFE! ';
+    if (gasStatus(gas)==='UNSAFE')    msg += 'Butane UNSAFE! ';
+    document.getElementById('alertDangerText').textContent = msg + '— Immediate action required.';
+  } else {
+    dangerBar.classList.remove('show');
+  }
+
+  if (!hasUnsafe && hasWarning) {
+    warnBar.classList.add('show');
+  } else {
+    warnBar.classList.remove('show');
+  }
+}
+
+function updateTicker(ph, turb, smoke, gas, score) {
+  const t = `
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+    💧 pH: ${ph} (${phStatus(ph)}) &nbsp;|&nbsp;
+    🌊 Turbidity: ${turb}% (${turbStatus(turb)}) &nbsp;|&nbsp;
+    💨 Smoke: ${smoke} ppm (${smokeStatus(smoke)}) &nbsp;|&nbsp;
+    🔥 Butane: ${gas} ppm (${gasStatus(gas)}) &nbsp;|&nbsp;
+    📊 Safety Score: ${score}/100 &nbsp;|&nbsp;
+    Station: Salem — Unit 01 ONLINE &nbsp;|&nbsp;
+    Auto-refresh every 20 seconds
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  `;
+  document.getElementById('tickerText').innerHTML = t;
+}
+
+// ═══════════════════════════════════════════════
+//  FETCH THINGSPEAK
+// ═══════════════════════════════════════════════
+async function fetchData() {
+  const url = `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?api_key=${READ_API}&results=20`;
+  try {
+    const res  = await fetch(url);
+    const json = await res.json();
+    const feeds= json.feeds;
+
+    if (!feeds || feeds.length === 0) return;
+
+    // Latest reading
+    const latest = feeds[feeds.length - 1];
+    const ph     = parseFloat(latest.field1 || 7).toFixed(1);
+    const turb   = parseFloat(latest.field2 || 0).toFixed(1);
+    const smoke  = parseInt(latest.field3 || 0);
+    const gas    = parseInt(latest.field4 || 0);
+
+    // Update cards
+    applyCard('card-ph',    'val-ph',    'stat-ph',    ph,    'pH',  phStatus);
+    applyCard('card-turb',  'val-turb',  'stat-turb',  turb,  '%',   turbStatus);
+    applyCard('card-smoke', 'val-smoke', 'stat-smoke', smoke, 'ppm', smokeStatus);
+    applyCard('card-gas',   'val-gas',   'stat-gas',   gas,   'ppm', gasStatus);
+
+    // Score
+    const score = calcScore(parseFloat(ph), parseFloat(turb), smoke, gas);
+    applyScore(score);
+    updateAlerts(parseFloat(ph), parseFloat(turb), smoke, gas);
+    updateTicker(ph, turb, smoke, gas, score);
+
+    // Last update time
+    const t = new Date(latest.created_at);
+    document.getElementById('lastUpdate').textContent =
+      t.toLocaleTimeString('en-IN', { timeZone:'Asia/Kolkata' }) + ' IST';
+
+    // Push to charts — last 10 points
+    const slice = feeds.slice(-10);
+    slice.forEach(f => {
+      const lbl   = new Date(f.created_at).toLocaleTimeString('en-IN', { timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit' });
+      const phV   = parseFloat(f.field1 || 7).toFixed(1);
+      const turbV = parseFloat(f.field2 || 0).toFixed(1);
+      const smkV  = parseInt(f.field3 || 0);
+      const gasV  = parseInt(f.field4 || 0);
+
+      pushChart('chartPh',    lbl, phV);
+      pushChart('chartTurb',  lbl, turbV);
+      pushChart('chartSmoke', lbl, smkV);
+      pushChart('chartGas',   lbl, gasV);
+    });
+
+  } catch(e) {
+    console.error('Fetch error:', e);
+    document.getElementById('lastUpdate').textContent = 'Connection error';
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  COUNTDOWN + AUTO REFRESH
+// ═══════════════════════════════════════════════
+let refreshTimer, countdownTimer;
+let countdownVal = REFRESH_SEC;
+
+function startRefreshCycle() {
+  countdownVal = REFRESH_SEC;
+  document.getElementById('countdown').textContent = countdownVal;
+  document.getElementById('refreshBar').style.width = '100%';
+
+  countdownTimer = setInterval(() => {
+    countdownVal--;
+    if (countdownVal < 0) countdownVal = REFRESH_SEC;
+    document.getElementById('countdown').textContent = countdownVal;
+    const pct = (countdownVal / REFRESH_SEC) * 100;
+    document.getElementById('refreshBar').style.width = pct + '%';
+  }, 1000);
+
+  refreshTimer = setInterval(() => {
+    fetchData();
+    countdownVal = REFRESH_SEC;
+  }, REFRESH_SEC * 1000);
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function initDashboard() {
+  startClock();
+  chartDefs.forEach(makeChart);
+  fetchData();
+  startRefreshCycle();
+}
+</script>
+</body>
+</html>

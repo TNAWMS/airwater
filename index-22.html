@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Government of Tamil Nadu — Environmental Monitoring System</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Tiro+Tamil&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --navy:#06112a;
+  --navy2:#0c1e3e;
+  --blue:#142f5e;
+  --accent:#1565C0;
+  --accent2:#0d47a1;
+  --gold:#c9922a;
+  --gold2:#f5c842;
+  --green:#2e7d32;
+  --green2:#43a047;
+  --yellow:#f57f17;
+  --red:#b71c1c;
+  --red2:#e53935;
+  --white:#f0f4ff;
+  --muted:#8aaac8;
+  --border:rgba(197,160,60,0.25);
+  --glass:rgba(255,255,255,0.03);
+  --card:rgba(12,30,62,0.95);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  font-family:'Exo 2',sans-serif;
+  background:var(--navy);
+  color:var(--white);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── SUBTLE PATTERN ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(197,160,60,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(197,160,60,0.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;z-index:0;
+}
+
+/* ══════════════ LOGIN ══════════════ */
+#loginScreen{
+  position:fixed;inset:0;z-index:200;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%,#0d1f3d 0%,#040a18 80%);
+}
+
+.login-wrap{
+  width:480px;max-width:96vw;
+  background:rgba(6,17,42,0.98);
+  border:1px solid var(--border);
+  border-radius:4px;
+  overflow:hidden;
+  box-shadow:0 8px 60px rgba(0,0,0,0.6);
+}
+
+.login-header{
+  background:linear-gradient(135deg,#0d2b5e,#0a1e45);
+  border-bottom:3px solid var(--gold);
+  padding:28px 36px 22px;
+  display:flex;align-items:center;gap:20px;
+}
+
+.login-header img{width:64px;flex-shrink:0;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.4));}
+
+.login-header-text{}
+.lh-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:15px;font-weight:700;
+  color:var(--gold2);letter-spacing:1.5px;
+  line-height:1.2;text-transform:uppercase;
+}
+.lh-sub{
+  font-size:11px;color:rgba(255,255,255,0.55);
+  letter-spacing:1px;text-transform:uppercase;margin-top:2px;
+}
+.lh-dept{
+  font-size:12px;color:rgba(255,255,255,0.75);
+  margin-top:4px;letter-spacing:0.5px;
+}
+
+.login-body{padding:32px 36px;}
+
+.login-section-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:13px;font-weight:700;
+  color:var(--gold);letter-spacing:2px;
+  text-transform:uppercase;
+  margin-bottom:20px;
+  padding-bottom:10px;
+  border-bottom:1px solid rgba(197,160,60,0.2);
+}
+
+.lf{margin-bottom:16px;}
+.lf label{
+  display:block;font-size:11px;
+  color:var(--muted);letter-spacing:1.5px;
+  text-transform:uppercase;margin-bottom:7px;
+}
+.lf input{
+  width:100%;padding:11px 14px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(197,160,60,0.2);
+  border-radius:3px;
+  color:var(--white);font-family:'Exo 2',sans-serif;font-size:14px;
+  outline:none;transition:border 0.2s;
+}
+.lf input:focus{border-color:var(--gold);}
+
+.login-btn{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,#1a3f7a,#0d2b5e);
+  border:1px solid var(--gold);
+  border-radius:3px;
+  color:var(--gold2);
+  font-family:'Rajdhani',sans-serif;
+  font-size:15px;font-weight:700;letter-spacing:2px;
+  cursor:pointer;margin-top:4px;
+  transition:background 0.2s;
+}
+.login-btn:hover{background:linear-gradient(135deg,#234d94,#1a3f7a);}
+
+.login-err{color:#ef5350;font-size:12px;text-align:center;margin-top:10px;min-height:16px;}
+
+.login-warning{
+  margin:20px 36px 0;
+  padding:12px 14px;
+  background:rgba(183,28,28,0.08);
+  border:1px solid rgba(183,28,28,0.25);
+  border-left:3px solid var(--red2);
+  border-radius:2px;
+  font-size:10px;color:rgba(255,255,255,0.55);
+  line-height:1.6;
+}
+
+.login-footer{
+  padding:14px 36px 20px;
+  font-size:10px;color:rgba(255,255,255,0.3);
+  letter-spacing:0.5px;border-top:1px solid rgba(255,255,255,0.06);
+  margin-top:20px;display:flex;justify-content:space-between;
+}
+
+/* ══════════════ MAIN SITE ══════════════ */
+#mainSite{display:none;position:relative;z-index:1;}
+
+/* ── HEADER ── */
+.site-header{
+  background:linear-gradient(180deg,#091a3a 0%,#0c2050 100%);
+  border-bottom:3px solid var(--gold);
+  padding:0;
+}
+
+.header-top{
+  display:flex;align-items:center;
+  padding:16px 40px;gap:20px;
+  border-bottom:1px solid rgba(197,160,60,0.15);
+}
+
+.header-top img{width:72px;filter:drop-shadow(0 2px 10px rgba(0,0,0,0.4));}
+
+.header-titles{flex:1;}
+.ht-gov{
+  font-family:'Rajdhani',sans-serif;
+  font-size:22px;font-weight:700;
+  color:var(--gold2);letter-spacing:2px;
+  text-transform:uppercase;
+}
+.ht-dept{
+  font-size:13px;color:rgba(255,255,255,0.7);
+  letter-spacing:1px;margin-top:2px;
+}
+.ht-system{
+  font-size:11px;color:var(--muted);
+  letter-spacing:2px;text-transform:uppercase;margin-top:4px;
+}
+
+.header-right{
+  display:flex;flex-direction:column;
+  align-items:flex-end;gap:6px;
+}
+
+.sys-status{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(46,125,50,0.12);
+  border:1px solid rgba(46,125,50,0.3);
+  border-radius:3px;padding:5px 12px;
+  font-size:11px;font-weight:700;color:#66bb6a;
+  letter-spacing:2px;text-transform:uppercase;
+}
+.sys-dot{width:7px;height:7px;border-radius:50%;background:#66bb6a;animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+.header-clock{
+  font-family:'Share Tech Mono',monospace;
+  font-size:12px;color:var(--muted);
+}
+
+.logout-btn{
+  background:transparent;
+  border:1px solid rgba(183,28,28,0.4);
+  color:#ef5350;border-radius:3px;
+  padding:5px 14px;font-size:11px;cursor:pointer;
+  font-family:'Exo 2',sans-serif;letter-spacing:1px;
+  transition:background 0.2s;
+}
+.logout-btn:hover{background:rgba(183,28,28,0.12);}
+
+/* INDUSTRY LINK */
+.industry-link-btn{
+  background:rgba(197,160,60,0.1);
+  border:1px solid var(--gold);
+  color:var(--gold2);border-radius:3px;
+  padding:5px 14px;font-size:11px;cursor:pointer;
+  font-family:'Exo 2',sans-serif;letter-spacing:1px;
+  text-decoration:none;
+  transition:background 0.2s;
+}
+.industry-link-btn:hover{background:rgba(197,160,60,0.2);}
+
+/* TICKER */
+.ticker{
+  background:rgba(21,101,192,0.15);
+  border-bottom:1px solid rgba(21,101,192,0.3);
+  padding:8px 0;overflow:hidden;white-space:nowrap;
+}
+.ticker-inner{
+  display:inline-block;
+  animation:tickScroll 35s linear infinite;
+  font-family:'Share Tech Mono',monospace;
+  font-size:12px;color:#90caf9;letter-spacing:0.5px;
+}
+@keyframes tickScroll{0%{transform:translateX(100vw);}100%{transform:translateX(-100%);}}
+
+/* ── CONTENT ── */
+.content{max-width:1300px;margin:0 auto;padding:28px 28px;}
+
+/* ALERT BANNERS */
+.alert-banner{
+  border-radius:3px;padding:12px 18px;
+  margin-bottom:14px;
+  display:none;align-items:center;gap:12px;
+  font-size:13px;border-left:4px solid;
+}
+.alert-banner.show{display:flex;}
+.alert-banner.critical{background:rgba(183,28,28,0.1);border-color:var(--red2);color:#ef9a9a;}
+.alert-banner.warning{background:rgba(245,127,23,0.1);border-color:#ff8f00;color:#ffcc80;}
+
+/* SECTION HEADER */
+.sec-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+.sec-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:14px;font-weight:700;
+  color:var(--gold);letter-spacing:2px;
+  text-transform:uppercase;
+  padding-left:12px;
+  border-left:3px solid var(--gold);
+}
+.refresh-info{
+  font-family:'Share Tech Mono',monospace;
+  font-size:11px;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.rbar-wrap{width:100px;height:3px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;}
+.rbar{height:100%;background:var(--gold);border-radius:3px;transition:width 1s linear;}
+
+/* SENSOR CARDS */
+.cards-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:16px;margin-bottom:24px;
+}
+@media(max-width:900px){.cards-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:500px){.cards-grid{grid-template-columns:1fr;}}
+
+.scard{
+  background:var(--card);
+  border:1px solid rgba(197,160,60,0.15);
+  border-radius:3px;
+  padding:20px 18px;
+  position:relative;overflow:hidden;
+  transition:border-color 0.4s,box-shadow 0.4s;
+}
+.scard::after{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:3px;
+  background:var(--sc-color,var(--gold));
+}
+.scard.safe{--sc-color:var(--green2);border-color:rgba(67,160,71,0.3);}
+.scard.warn{--sc-color:#ff8f00;border-color:rgba(255,143,0,0.3);}
+.scard.unsafe{--sc-color:var(--red2);border-color:rgba(229,57,53,0.35);animation:pulse-card 2s infinite;}
+
+@keyframes pulse-card{
+  0%,100%{box-shadow:none;}
+  50%{box-shadow:0 0 14px rgba(229,57,53,0.25);}
+}
+
+.sc-label{
+  font-size:10px;letter-spacing:2px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:10px;
+}
+.sc-value{
+  font-family:'Share Tech Mono',monospace;
+  font-size:34px;color:#fff;line-height:1;margin-bottom:6px;
+}
+.sc-unit{font-size:13px;color:var(--muted);margin-left:2px;}
+.sc-status{
+  display:inline-block;padding:3px 10px;border-radius:2px;
+  font-size:10px;font-weight:700;letter-spacing:2px;
+  margin-top:8px;
+  background:rgba(67,160,71,0.12);color:#81c784;
+  border:1px solid rgba(67,160,71,0.25);
+}
+.scard.warn .sc-status{background:rgba(255,143,0,0.12);color:#ffb74d;border-color:rgba(255,143,0,0.25);}
+.scard.unsafe .sc-status{background:rgba(229,57,53,0.12);color:#ef9a9a;border-color:rgba(229,57,53,0.25);}
+
+/* MID ROW */
+.mid-row{display:grid;grid-template-columns:220px 1fr;gap:16px;margin-bottom:24px;}
+@media(max-width:700px){.mid-row{grid-template-columns:1fr;}}
+
+/* SCORE */
+.score-card{
+  background:var(--card);
+  border:1px solid rgba(197,160,60,0.15);
+  border-radius:3px;padding:24px 18px;
+  display:flex;flex-direction:column;
+  align-items:center;text-align:center;
+}
+.sc-sec-label{
+  font-size:10px;letter-spacing:2px;color:var(--muted);
+  text-transform:uppercase;margin-bottom:18px;
+}
+.score-circle{
+  width:110px;height:110px;border-radius:50%;
+  border:5px solid var(--green2);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  margin-bottom:14px;
+  box-shadow:0 0 24px rgba(67,160,71,0.2);
+  transition:border-color 0.4s,box-shadow 0.4s;
+}
+.score-circle.warn{border-color:#ff8f00;box-shadow:0 0 24px rgba(255,143,0,0.2);}
+.score-circle.poor{border-color:var(--red2);box-shadow:0 0 24px rgba(229,57,53,0.2);}
+.score-num{
+  font-family:'Share Tech Mono',monospace;
+  font-size:34px;color:#fff;line-height:1;
+}
+.score-denom{font-size:11px;color:var(--muted);}
+.score-grade{
+  font-family:'Rajdhani',sans-serif;
+  font-size:16px;font-weight:700;letter-spacing:3px;
+  color:#81c784;text-transform:uppercase;
+}
+.score-grade.warn{color:#ffb74d;}
+.score-grade.poor{color:#ef9a9a;}
+
+/* INFO TABLE */
+.info-card{
+  background:var(--card);
+  border:1px solid rgba(197,160,60,0.15);
+  border-radius:3px;padding:20px 22px;
+}
+.info-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:13px;font-weight:700;
+  color:var(--gold);letter-spacing:2px;
+  text-transform:uppercase;
+  margin-bottom:14px;
+  padding-bottom:10px;
+  border-bottom:1px solid rgba(197,160,60,0.15);
+}
+.info-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);
+  font-size:12px;
+}
+.info-row:last-child{border-bottom:none;}
+.info-key{color:var(--muted);letter-spacing:0.5px;}
+.info-val{
+  font-family:'Share Tech Mono',monospace;
+  color:#fff;font-size:11px;
+}
+.badge-on{
+  background:rgba(46,125,50,0.12);color:#81c784;
+  border:1px solid rgba(46,125,50,0.3);
+  border-radius:2px;padding:2px 8px;
+  font-size:10px;font-weight:700;letter-spacing:1px;
+}
+
+/* CHARTS ROW */
+.charts-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:16px;margin-bottom:24px;
+}
+@media(max-width:700px){.charts-grid{grid-template-columns:1fr;}}
+
+.chart-card{
+  background:var(--card);
+  border:1px solid rgba(197,160,60,0.15);
+  border-radius:3px;padding:18px;
+}
+.chart-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:12px;font-weight:700;
+  color:var(--gold);letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:12px;
+}
+.chart-wrap{position:relative;height:170px;}
+
+/* INDUSTRY BANNER */
+.industry-banner{
+  background:linear-gradient(135deg,rgba(21,65,122,0.4),rgba(13,39,81,0.6));
+  border:1px solid rgba(197,160,60,0.25);
+  border-radius:3px;padding:20px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;gap:20px;
+}
+@media(max-width:600px){.industry-banner{flex-direction:column;text-align:center;}}
+.ib-text{}
+.ib-title{
+  font-family:'Rajdhani',sans-serif;
+  font-size:15px;font-weight:700;color:var(--gold2);
+  letter-spacing:1px;margin-bottom:4px;
+}
+.ib-sub{font-size:12px;color:var(--muted);}
+.ib-btn{
+  background:linear-gradient(135deg,#1a3f7a,#0d2b5e);
+  border:1px solid var(--gold);
+  color:var(--gold2);border-radius:3px;
+  padding:10px 24px;font-size:13px;
+  font-family:'Rajdhani',sans-serif;font-weight:700;
+  letter-spacing:2px;cursor:pointer;white-space:nowrap;
+  text-decoration:none;display:inline-block;
+  transition:background 0.2s;
+}
+.ib-btn:hover{background:linear-gradient(135deg,#234d94,#1a3f7a);}
+
+/* FOOTER */
+.site-footer{
+  background:#040c1e;
+  border-top:2px solid var(--gold);
+  padding:18px 40px;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:10px;color:rgba(255,255,255,0.3);
+  letter-spacing:0.5px;flex-wrap:wrap;gap:10px;
+}
+.footer-links{display:flex;gap:20px;}
+.footer-links a{color:rgba(255,255,255,0.3);text-decoration:none;}
+.footer-links a:hover{color:var(--gold);}
+
+/* LOADING CARD */
+.loading-val{color:var(--muted);font-size:20px;}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ══════════════════ LOGIN ══════════════════ -->
+<div id="loginScreen">
+  <div class="login-wrap">
+    <div class="login-header">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Emblem_of_Tamil_Nadu.svg/240px-Emblem_of_Tamil_Nadu.svg.png" alt="TN Emblem" onerror="this.style.display='none'"/>
+      <div class="login-header-text">
+        <div class="lh-title">Government of Tamil Nadu</div>
+        <div class="lh-sub">Official Environmental Portal</div>
+        <div class="lh-dept">Department of Environment — Monitoring Division</div>
+      </div>
+    </div>
+    <div class="login-body">
+      <div class="login-section-title">Officer Authentication</div>
+      <div class="lf">
+        <label>Officer ID / Username</label>
+        <input type="text" id="lu" placeholder="Enter Officer ID" autocomplete="off"/>
+      </div>
+      <div class="lf">
+        <label>Password</label>
+        <input type="password" id="lp" placeholder="Enter Password"/>
+      </div>
+      <button class="login-btn" onclick="doLogin()">LOGIN TO PORTAL →</button>
+      <div class="login-err" id="lerr"></div>
+    </div>
+    <div class="login-warning">
+      ⚠ This is a restricted system of the Government of Tamil Nadu. Unauthorised access or use
+      is a punishable offence under the Information Technology Act, 2000 and relevant provisions
+      of the Indian Penal Code. All sessions are monitored, logged and recorded.<br/><br/>
+      <strong style="color:rgba(255,255,255,0.5)">Authorised Demo:</strong>&nbsp; admin / tnenv2024
+    </div>
+    <div class="login-footer">
+      <span>Version 4.1.0 &nbsp;|&nbsp; TN-ENV-GEM &nbsp;|&nbsp; ISO 27001 Certified</span>
+      <span>© 2025 Govt. of Tamil Nadu</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ MAIN SITE ══════════════════ -->
+<div id="mainSite">
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-top">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Emblem_of_Tamil_Nadu.svg/240px-Emblem_of_Tamil_Nadu.svg.png" alt="TN" onerror="this.style.display='none'"/>
+      <div class="header-titles">
+        <div class="ht-gov">Government of Tamil Nadu</div>
+        <div class="ht-dept">Department of Environment — Official Environmental Monitoring Portal</div>
+        <div class="ht-system">Integrated Real-Time Pollution & Quality Surveillance Platform</div>
+      </div>
+      <div class="header-right">
+        <div class="sys-status"><div class="sys-dot"></div>SYSTEM ONLINE</div>
+        <div class="header-clock" id="siteClock">--:--:-- IST</div>
+        <a href="dashboard.html" class="industry-link-btn">🏭 Industry Monitor →</a>
+        <button class="logout-btn" onclick="doLogout()">LOGOUT</button>
+      </div>
+    </div>
+
+    <!-- TICKER -->
+    <div class="ticker">
+      <span class="ticker-inner" id="tickerTxt">
+        Loading live sensor data from Salem ESP32 Station...
+      </span>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ALERTS -->
+    <div id="alertCritical" class="alert-banner critical">
+      <span style="font-size:18px">🚨</span>
+      <span id="alertCritText">CRITICAL ALERT — Immediate action required at Salem Station.</span>
+    </div>
+    <div id="alertWarn" class="alert-banner warning">
+      <span style="font-size:18px">⚠️</span>
+      <span id="alertWarnText">WARNING — One or more parameters approaching unsafe threshold. Monitor closely.</span>
+    </div>
+
+    <!-- SENSOR READINGS -->
+    <div class="sec-header">
+      <div class="sec-title">📡 Live Sensor Readings — Salem Station</div>
+      <div class="refresh-info">
+        Refresh in <span id="cdwn">20</span>s
+        <div class="rbar-wrap"><div class="rbar" id="rbar" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <div class="scard" id="c-ph">
+        <div class="sc-label">💧 Water pH Level</div>
+        <div class="sc-value" id="v-ph"><span class="loading-val">--</span><span class="sc-unit">pH</span></div>
+        <div class="sc-status" id="s-ph">LOADING</div>
+      </div>
+      <div class="scard" id="c-tb">
+        <div class="sc-label">🌊 Turbidity</div>
+        <div class="sc-value" id="v-tb"><span class="loading-val">--</span><span class="sc-unit">%</span></div>
+        <div class="sc-status" id="s-tb">LOADING</div>
+      </div>
+      <div class="scard" id="c-sm">
+        <div class="sc-label">💨 Smoke / Air Quality</div>
+        <div class="sc-value" id="v-sm"><span class="loading-val">--</span><span class="sc-unit">ppm</span></div>
+        <div class="sc-status" id="s-sm">LOADING</div>
+      </div>
+      <div class="scard" id="c-gp">
+        <div class="sc-label">🔥 Butane / Gas Level</div>
+        <div class="sc-value" id="v-gp"><span class="loading-val">--</span><span class="sc-unit">ppm</span></div>
+        <div class="sc-status" id="s-gp">LOADING</div>
+      </div>
+    </div>
+
+    <!-- SCORE + INFO -->
+    <div class="sec-header"><div class="sec-title">📋 Station Overview</div></div>
+    <div class="mid-row">
+      <div class="score-card">
+        <div class="sc-sec-label">Overall Safety Score</div>
+        <div class="score-circle" id="scoreCirc">
+          <div class="score-num" id="scoreN">--</div>
+          <div class="score-denom">/100</div>
+        </div>
+        <div class="score-grade" id="scoreG">LOADING</div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-title">Station & System Information</div>
+        <div class="info-row"><span class="info-key">Monitoring Station</span><span class="info-val">Salem — ESP32 Unit 01</span></div>
+        <div class="info-row"><span class="info-key">District</span><span class="info-val">Salem, Tamil Nadu</span></div>
+        <div class="info-row"><span class="info-key">ThingSpeak Channel</span><span class="info-val">3300826</span></div>
+        <div class="info-row"><span class="info-key">Microcontroller</span><span class="info-val">ESP32 (Built-in WiFi)</span></div>
+        <div class="info-row"><span class="info-key">Sensors Active</span><span class="info-val">pH • Turbidity • MQ135 • MQ2</span></div>
+        <div class="info-row"><span class="info-key">Data Update Rate</span><span class="info-val">Every 20 Seconds</span></div>
+        <div class="info-row"><span class="info-key">Connection Status</span><span class="badge-on">ONLINE</span></div>
+        <div class="info-row"><span class="info-key">Last Data Received</span><span class="info-val" id="lastUpd">Fetching...</span></div>
+      </div>
+    </div>
+
+    <!-- INDUSTRY LINK BANNER -->
+    <div class="industry-banner">
+      <div class="ib-text">
+        <div class="ib-title">🏭 Industry Monitoring Dashboard</div>
+        <div class="ib-sub">Access the detailed industry-side dashboard with full graphs, historical trends, and safety score analysis.</div>
+      </div>
+      <a href="dashboard.html" class="ib-btn">OPEN INDUSTRY DASHBOARD →</a>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="sec-header"><div class="sec-title">📊 Historical Trends — Last 10 Readings</div></div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">💧 pH Value</div>
+        <div class="chart-wrap"><canvas id="chPh"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🌊 Turbidity (%)</div>
+        <div class="chart-wrap"><canvas id="chTb"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">💨 Smoke (ppm)</div>
+        <div class="chart-wrap"><canvas id="chSm"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🔥 Butane (ppm)</div>
+        <div class="chart-wrap"><canvas id="chGp"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <footer class="site-footer">
+    <span>© 2025 Government of Tamil Nadu &nbsp;|&nbsp; Department of Environment &nbsp;|&nbsp; Environmental Monitoring Division</span>
+    <div class="footer-links">
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Use</a>
+      <a href="#">Contact</a>
+      <a href="dashboard.html">Industry Portal</a>
+    </div>
+  </footer>
+
+</div><!-- /mainSite -->
+
+<script>
+// ═══════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════
+const CH  = '3300826';
+const KEY = 'OQ31SLYFBV40E1NN';
+const REF = 20; // seconds
+
+const CREDS = {admin:'tnenv2024', officer1:'env@2024', inspector:'tn1234'};
+
+// ═══════════════════════════════════════════
+//  LOGIN / LOGOUT
+// ═══════════════════════════════════════════
+function doLogin(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value.trim();
+  if(CREDS[u]&&CREDS[u]===p){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('mainSite').style.display='block';
+    init();
+  }else{
+    document.getElementById('lerr').textContent='✕ Invalid credentials. Please try again.';
+    setTimeout(()=>{document.getElementById('lerr').textContent='';},3000);
+  }
+}
+document.getElementById('lp').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+let rTimer,cdTimer,ckTimer;
+function doLogout(){
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('mainSite').style.display='none';
+  clearInterval(rTimer);clearInterval(cdTimer);clearInterval(ckTimer);
+}
+
+// ═══════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════
+function startClock(){
+  function tick(){
+    document.getElementById('siteClock').textContent=
+      new Date().toLocaleTimeString('en-IN',{hour12:false,timeZone:'Asia/Kolkata'})+' IST';
+  }
+  tick(); ckTimer=setInterval(tick,1000);
+}
+
+// ═══════════════════════════════════════════
+//  STATUS HELPERS
+// ═══════════════════════════════════════════
+const phSt  =v=>(v>=6.5&&v<=8.5)?'SAFE':'UNSAFE';
+const tbSt  =v=>v>=70?'SAFE':v>=40?'WARNING':'UNSAFE';
+const smSt  =v=>v<=70?'SAFE':v<=150?'WARNING':'UNSAFE';
+const gpSt  =v=>v<=200?'SAFE':v<=400?'WARNING':'UNSAFE';
+
+function calcScore(ph,tb,sm,gp){
+  let s=100;
+  if(phSt(ph)==='UNSAFE')  s-=25;
+  if(tbSt(tb)==='WARNING') s-=10;
+  if(tbSt(tb)==='UNSAFE')  s-=25;
+  if(smSt(sm)==='WARNING') s-=10;
+  if(smSt(sm)==='UNSAFE')  s-=25;
+  if(gpSt(gp)==='WARNING') s-=10;
+  if(gpSt(gp)==='UNSAFE')  s-=25;
+  return Math.max(0,s);
+}
+
+function applyCard(cid,vid,sid,raw,unit,stFn){
+  const st=stFn(parseFloat(raw));
+  const card=document.getElementById(cid);
+  document.getElementById(vid).innerHTML=raw+'<span class="sc-unit">'+unit+'</span>';
+  document.getElementById(sid).textContent=st;
+  card.className='scard '+(st==='SAFE'?'safe':st==='WARNING'?'warn':'unsafe');
+}
+
+function applyScore(sc){
+  document.getElementById('scoreN').textContent=sc;
+  const cl=document.getElementById('scoreCirc');
+  const gr=document.getElementById('scoreG');
+  if(sc>=80){cl.className='score-circle';gr.className='score-grade';gr.textContent='GOOD';}
+  else if(sc>=50){cl.className='score-circle warn';gr.className='score-grade warn';gr.textContent='FAIR';}
+  else{cl.className='score-circle poor';gr.className='score-grade poor';gr.textContent='POOR';}
+}
+
+function updateAlerts(ph,tb,sm,gp){
+  const sts=[phSt(ph),tbSt(tb),smSt(sm),gpSt(gp)];
+  const hasU=sts.some(s=>s==='UNSAFE');
+  const hasW=sts.some(s=>s==='WARNING');
+  const critEl=document.getElementById('alertCritical');
+  const warnEl=document.getElementById('alertWarn');
+  if(hasU){
+    critEl.classList.add('show');
+    let msg='🚨 CRITICAL — ';
+    if(phSt(ph)==='UNSAFE')msg+='pH UNSAFE! ';
+    if(tbSt(tb)==='UNSAFE')msg+='Turbidity UNSAFE! ';
+    if(smSt(sm)==='UNSAFE')msg+='Smoke UNSAFE! ';
+    if(gpSt(gp)==='UNSAFE')msg+='Butane UNSAFE! ';
+    msg+='Immediate government action required.';
+    document.getElementById('alertCritText').textContent=msg;
+  }else critEl.classList.remove('show');
+  if(!hasU&&hasW)warnEl.classList.add('show');
+  else warnEl.classList.remove('show');
+}
+
+function updateTicker(ph,tb,sm,gp,sc){
+  document.getElementById('tickerTxt').innerHTML=
+    '&nbsp;&nbsp;&nbsp;'+
+    '🏛️ TN Environmental Monitor — Salem Station &nbsp;|&nbsp; '+
+    '💧 pH: '+ph+' ('+phSt(ph)+') &nbsp;|&nbsp; '+
+    '🌊 Turbidity: '+tb+'% ('+tbSt(tb)+') &nbsp;|&nbsp; '+
+    '💨 Smoke: '+sm+' ppm ('+smSt(sm)+') &nbsp;|&nbsp; '+
+    '🔥 Butane: '+gp+' ppm ('+gpSt(gp)+') &nbsp;|&nbsp; '+
+    '📊 Safety Score: '+sc+'/100 &nbsp;|&nbsp; '+
+    'Data auto-updates every 20 seconds via ESP32 WiFi &nbsp;|&nbsp; '+
+    'For industry dashboard → dashboard.html'+
+    '&nbsp;&nbsp;&nbsp;';
+}
+
+// ═══════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════
+const chartDefs=[
+  {id:'chPh', color:'#42a5f5', label:'pH',   min:0, max:14},
+  {id:'chTb', color:'#26a69a', label:'Turb', min:0, max:100},
+  {id:'chSm', color:'#ffca28', label:'Smoke',min:0, max:500},
+  {id:'chGp', color:'#ff7043', label:'Gas',  min:0, max:500},
+];
+const charts={};
+
+function makeCharts(){
+  chartDefs.forEach(d=>{
+    const ctx=document.getElementById(d.id).getContext('2d');
+    charts[d.id]=new Chart(ctx,{
+      type:'line',
+      data:{labels:[],datasets:[{
+        label:d.label,data:[],
+        borderColor:d.color,
+        backgroundColor:d.color+'15',
+        borderWidth:2,pointRadius:3,
+        pointBackgroundColor:d.color,
+        tension:0.4,fill:true
+      }]},
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        animation:{duration:500},
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{ticks:{color:'#7a9bbf',font:{family:'Share Tech Mono',size:9},maxTicksLimit:6},
+             grid:{color:'rgba(255,255,255,0.04)'},border:{color:'rgba(197,160,60,0.1)'}},
+          y:{min:d.min,max:d.max,
+             ticks:{color:'#7a9bbf',font:{family:'Share Tech Mono',size:9}},
+             grid:{color:'rgba(255,255,255,0.04)'},border:{color:'rgba(197,160,60,0.1)'}}
+        }
+      }
+    });
+  });
+}
+
+function loadCharts(feeds){
+  // Clear
+  chartDefs.forEach(d=>{charts[d.id].data.labels=[];charts[d.id].data.datasets[0].data=[];});
+  const sl=feeds.slice(-10);
+  sl.forEach(f=>{
+    const lbl=new Date(f.created_at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+    charts['chPh'].data.labels.push(lbl);
+    charts['chPh'].data.datasets[0].data.push(parseFloat(f.field1||7).toFixed(1));
+    charts['chTb'].data.labels.push(lbl);
+    charts['chTb'].data.datasets[0].data.push(parseFloat(f.field2||0).toFixed(1));
+    charts['chSm'].data.labels.push(lbl);
+    charts['chSm'].data.datasets[0].data.push(parseInt(f.field3||0));
+    charts['chGp'].data.labels.push(lbl);
+    charts['chGp'].data.datasets[0].data.push(parseInt(f.field4||0));
+  });
+  chartDefs.forEach(d=>charts[d.id].update());
+}
+
+// ═══════════════════════════════════════════
+//  FETCH
+// ═══════════════════════════════════════════
+async function fetchData(){
+  try{
+    const r=await fetch(`https://api.thingspeak.com/channels/${CH}/feeds.json?api_key=${KEY}&results=20`);
+    const j=await r.json();
+    const feeds=j.feeds;
+    if(!feeds||!feeds.length)return;
+
+    const lat=feeds[feeds.length-1];
+    const ph =parseFloat(lat.field1||7).toFixed(1);
+    const tb =parseFloat(lat.field2||0).toFixed(1);
+    const sm =parseInt(lat.field3||0);
+    const gp =parseInt(lat.field4||0);
+    const sc =calcScore(parseFloat(ph),parseFloat(tb),sm,gp);
+
+    applyCard('c-ph','v-ph','s-ph',ph,'pH',phSt);
+    applyCard('c-tb','v-tb','s-tb',tb,'%',tbSt);
+    applyCard('c-sm','v-sm','s-sm',sm,'ppm',smSt);
+    applyCard('c-gp','v-gp','s-gp',gp,'ppm',gpSt);
+    applyScore(sc);
+    updateAlerts(parseFloat(ph),parseFloat(tb),sm,gp);
+    updateTicker(ph,tb,sm,gp,sc);
+    loadCharts(feeds);
+
+    document.getElementById('lastUpd').textContent=
+      new Date(lat.created_at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'})+' IST';
+  }catch(e){
+    document.getElementById('lastUpd').textContent='Connection error';
+    console.error(e);
+  }
+}
+
+// ═══════════════════════════════════════════
+//  COUNTDOWN
+// ═══════════════════════════════════════════
+let cdVal=REF;
+function startCountdown(){
+  cdVal=REF;
+  document.getElementById('cdwn').textContent=cdVal;
+  document.getElementById('rbar').style.width='100%';
+  cdTimer=setInterval(()=>{
+    cdVal--;if(cdVal<0)cdVal=REF;
+    document.getElementById('cdwn').textContent=cdVal;
+    document.getElementById('rbar').style.width=((cdVal/REF)*100)+'%';
+  },1000);
+  rTimer=setInterval(()=>{fetchData();cdVal=REF;},REF*1000);
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+function init(){
+  startClock();
+  makeCharts();
+  fetchData();
+  startCountdown();
+}
+</script>
+</body>
+</html>
